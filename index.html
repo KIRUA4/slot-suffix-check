@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<title>末尾別チェックシート</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px 32px;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:#fff;color:#171717}
+h1{font-size:25px;line-height:1.35;margin:8px 0 24px;font-weight:750}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{border:1px solid #dedede;border-radius:13px;padding:15px 13px 13px;min-width:0}
+.label{font-size:18px;font-weight:700;margin-bottom:13px}
+.caption{font-size:13px;color:#666;margin-bottom:9px}
+.controls{display:flex;align-items:center;gap:8px}
+.count{font-size:27px;font-weight:700;min-width:32px;text-align:center;font-variant-numeric:tabular-nums}
+button{font:inherit;cursor:pointer;border:0}
+.minus{width:39px;height:39px;border:1px solid #d5d9de;border-radius:9px;background:#fff;font-size:24px;color:#333}
+.plus{height:39px;flex:1;border-radius:9px;background:#171717;color:#fff;font-size:14px;font-weight:650;padding:0 8px;white-space:nowrap}
+.total{margin-top:22px;padding:17px 16px;border-radius:12px;background:#f3f4f6;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:17px}
+.total strong{font-size:24px;font-variant-numeric:tabular-nums}
+.actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.secondary{background:#f2f3f5;border-radius:9px;padding:10px 13px;font-size:13px;color:#333}
+@media(max-width:360px){body{padding:18px 12px}.grid{gap:10px}.card{padding:12px 10px}.plus{font-size:12px}}
+</style>
+</head>
+<body>
+<h1>末尾別チェックシート</h1>
+<div class="grid" id="grid"></div>
+<div class="total"><span>強そうな台の合計</span><span><strong id="total">0</strong> 台</span></div>
+<div class="actions"><button class="secondary" id="reset">リセット</button><button class="secondary" id="csv">CSV出力</button></div>
+<script>
+const KEY='slot-suffix-check-v1';
+let counts=Array(10).fill(0);
+try{const saved=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(saved)&&saved.length===10)counts=saved.map(n=>Math.max(0,Number(n)||0));}catch(e){}
+const grid=document.getElementById('grid');
+function save(){localStorage.setItem(KEY,JSON.stringify(counts));render();}
+function render(){
+ grid.innerHTML='';
+ counts.forEach((n,i)=>{
+  const card=document.createElement('section');card.className='card';
+  card.innerHTML=`<div class="label">末尾 ${i}</div><div class="caption">強そうな台</div><div class="controls"><span class="count">${n}</span><button class="minus" aria-label="末尾${i}を1台減らす">−</button><button class="plus">＋ 1台</button></div>`;
+  card.querySelector('.minus').addEventListener('click',()=>{counts[i]=Math.max(0,counts[i]-1);save();});
+  card.querySelector('.plus').addEventListener('click',()=>{counts[i]++;save();});
+  grid.appendChild(card);
+ });
+ document.getElementById('total').textContent=counts.reduce((a,b)=>a+b,0);
+}
+document.getElementById('reset').addEventListener('click',()=>{if(confirm('すべて0台に戻しますか？')){counts=Array(10).fill(0);save();}});
+document.getElementById('csv').addEventListener('click',()=>{
+ const rows=['末尾,強そうな台',...counts.map((n,i)=>`${i},${n}`),'合計,'+counts.reduce((a,b)=>a+b,0)];
+ const blob=new Blob(['\ufeff'+rows.join('\n')],{type:'text/csv;charset=utf-8'});
+ const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='末尾別チェック.csv';a.click();URL.revokeObjectURL(url);
+});
+render();
+</script>
+</body>
+</html>
